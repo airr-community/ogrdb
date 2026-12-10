@@ -54,24 +54,6 @@ class SequenceListActionCol(StyledCol):
         return ''.join(fmt_string)
 
 
-class SequenceListIMGTCol(StyledCol):
-    def td_contents(self, item, attr_list):
-        if item.imgt_name:
-            imgt_config = get_imgt_config()
-            # imgt_species = {v['alias']: k for k, v in imgt_config['species'].items()}
-            imgt_species = {}
-            for k,v in imgt_config['species'].items():
-                aliases = v['alias'].split(',')
-                for alias in aliases:
-                    imgt_species[alias] = k
-            fmt_string = '<a href="http://www.imgt.org/IMGTrepertoire/Proteins/alleles/index.php?species=%s&group=%s%s&gene=%s">%s</a>' % (imgt_species[item.species], item.locus, item.sequence_type, item.imgt_name.split('*')[0], item.imgt_name)
-            # fmt_string = '<a href="http://www.imgt.org/genedb/GENElect?query=2+%s&species=%s">%s</a>' % (item.imgt_name.split('*')[0], imgt_species[item.species], item.imgt_name)
-        else:
-            fmt_string = ''
-
-        return fmt_string
-
-
 def add_feature_to_table(table, feature_name, col_name=None):
     if not col_name:
         col_name = feature_name
@@ -110,7 +92,7 @@ def setup_sequence_list_table(results, current_user, edit=True):
         item.draftable = item.can_draft(current_user)  if edit else False
 
     del table._cols['imgt_name']
-    table.add_column('imgt_name', SequenceListIMGTCol('IUIS Name'))
+    table.add_column('imgt_name', StyledCol('IMGT-style Name'))
     table._cols.move_to_end('imgt_name', last=False)
 
     table.add_column('sequence_name', SequenceListActionCol('Sequence Name'))
