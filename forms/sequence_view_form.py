@@ -32,7 +32,7 @@ def add_RSS_view_definitions(view, seq_vals):
 
 def setup_sequence_view_tables(db, seq, private):
     sections = {}
-    sections['details'] = ["species", "species_subgroup", "species_subgroup_type", "sequence_name", "imgt_name", "alt_names", "affirmation_level", "sequence", "coding_seq_imgt", "secretory_coding_sequence", "functionality", "inference_type", "mapped", "paralogs", "paralog_rep"]
+    sections['details'] = ["species", "species_subgroup", "species_subgroup_type", "sequence_name", "imgt_name", "iuis_persistent_id", "alt_names", "affirmation_level", "sequence", "coding_seq_imgt", "secretory_coding_sequence", "functionality", "inference_type", "mapped", "paralogs", "paralog_rep"]
     sections['cdr'] = ["cdr1_start", "cdr1_end", "cdr2_start", "cdr2_end", "cdr3_start"]
     sections['non-coding'] = ["utr_5_prime_start", "utr_5_prime_end", "leader_1_start", "leader_1_end", "l_part1", "leader_2_start", "leader_2_end", "l_part2", "v_rs_start", "v_rs_end", "v_heptamer", "v_nonamer", 
                               "d_rs_3_prime_start", "d_rs_3_prime_end", "d_rs_5_prime_start", "d_rs_5_prime_end", "d_3_heptamer", "d_3_nonamer", "d_5_heptamer", "d_5_nonamer", 

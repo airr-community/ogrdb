@@ -141,7 +141,7 @@ def copy_Genotype(c_from, c_to):
 
 class Genotype_table(StyledTable):
     id = Col("id", show=False)
-    sequence_id = StyledCol("Allele name", tooltip="Identifier of the allele (either IMGT, or the name assigned by the submitter to an inferred gene)")
+    sequence_id = StyledCol("Allele name", tooltip="Identifier of the allele (either IUIS, or the name assigned by the submitter to an inferred gene)")
     sequences = StyledCol("Sequences", tooltip="Overall number of sequences assigned to this allele")
     closest_reference = StyledCol("Closest Reference", tooltip="For inferred alleles, the closest reference gene and allele, as inferred by the tool")
     closest_host = StyledCol("Closest in Host", tooltip="For inferred alleles, the closest reference gene and allele that is in the subject's inferred genotype")
@@ -179,7 +179,7 @@ class Genotype_view(Table):
 
 def make_Genotype_view(sub, private = False):
     ret = Genotype_view([])
-    ret.items.append({"item": "Allele name", "value": sub.sequence_id, "tooltip": "Identifier of the allele (either IMGT, or the name assigned by the submitter to an inferred gene)", "field": "sequence_id"})
+    ret.items.append({"item": "Allele name", "value": sub.sequence_id, "tooltip": "Identifier of the allele (either IUIS, or the name assigned by the submitter to an inferred gene)", "field": "sequence_id"})
     ret.items.append({"item": "Sequences", "value": sub.sequences, "tooltip": "Overall number of sequences assigned to this allele", "field": "sequences"})
     ret.items.append({"item": "Closest Reference", "value": sub.closest_reference, "tooltip": "For inferred alleles, the closest reference gene and allele, as inferred by the tool", "field": "closest_reference"})
     ret.items.append({"item": "Closest in Host", "value": sub.closest_host, "tooltip": "For inferred alleles, the closest reference gene and allele that is in the subject's inferred genotype", "field": "closest_host"})
@@ -206,3 +206,4 @@ def make_Genotype_view(sub, private = False):
     ret.items.append({"item": "NT Sequence", "value": sub.nt_sequence, "tooltip": "The consensus sequence provided by the inference tool", "field": "nt_sequence"})
     ret.items.append({"item": "Gapped NT Sequence", "value": sub.nt_sequence_gapped, "tooltip": "IMGT-gapped sequence (V-gene only)", "field": "nt_sequence_gapped"})
     return ret
+

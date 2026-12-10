@@ -9,7 +9,7 @@ from db.view_table import ViewCol
 
 class Genotype_novel_table(StyledTable):
     id = Col("id", show=False)
-    sequence_id = StyledCol("Allele name", tooltip="Identifier of the allele (either IMGT, or the name assigned by the submitter to an inferred gene)")
+    sequence_id = StyledCol("Allele name", tooltip="Identifier of the allele (either IUIS, or the name assigned by the submitter to an inferred gene)")
     sequences = StyledCol("Sequences", tooltip="Overall number of sequences assigned to this allele")
     closest_reference = StyledCol("Closest Reference", tooltip="For inferred alleles, the closest reference gene and allele, as inferred by the tool")
     closest_host = StyledCol("Closest in Host", tooltip="For inferred alleles, the closest reference gene and allele that is in the subject's inferred genotype")
@@ -27,7 +27,7 @@ def make_Genotype_novel_table(results, private = False, classes=()):
 
 class Genotype_full_table(StyledTable):
     id = Col("id", show=False)
-    sequence_id = StyledCol("Allele name", tooltip="Identifier of the allele (either IMGT, or the name assigned by the submitter to an inferred gene)")
+    sequence_id = StyledCol("Allele name", tooltip="Identifier of the allele (either IUIS, or the name assigned by the submitter to an inferred gene)")
     sequences = StyledCol("Sequences", tooltip="Overall number of sequences assigned to this allele")
     unmutated_sequences = StyledCol("Unmutated Seqs", tooltip="The number of sequences exactly matching this unmutated sequence")
     assigned_unmutated_frequency = StyledCol("Unmutated % within allele", tooltip="The number of sequences exactly matching this allele divided by the number of sequences assigned to this allele, *100")

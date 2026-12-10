@@ -863,6 +863,9 @@ def new_sequence(species):
 
                 parse_name_to_gene_description(gene_description)
 
+                if not gene_description.locus:
+                    raise ValidationError("Locus could not be determined from sequence name")
+
             db.session.add(gene_description)
             db.session.commit()
             gene_description.description_id = "A%05d" % gene_description.id
@@ -877,6 +880,7 @@ def new_sequence(species):
             ))
 
         except ValidationError as e:
+            flash(str(e), 'error')
             return render_template('sequence_new.html', form=form, species=species, adminedit=current_user.has_role('AdminEdit'))
 
     # default 1-based CDR coords

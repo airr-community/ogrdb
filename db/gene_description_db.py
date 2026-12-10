@@ -39,6 +39,7 @@ class GeneDescription(db.Model, GeneDescriptionMixin):
     release_description = db.Column(db.Text())
 
     imgt_name = db.Column(db.String(1000))
+    iuis_persistent_id = db.Column(db.String(1000))
     sequence_name = db.Column(db.String(50))
     alt_names = db.Column(db.String(1000))
     chromosome = db.Column(db.Integer)
@@ -124,6 +125,7 @@ def save_GeneDescription(db, object, form, new=False):
     object.maintainer = form.maintainer.data
     object.lab_address = form.lab_address.data
     object.imgt_name = form.imgt_name.data
+    object.iuis_persistent_id = form.iuis_persistent_id.data
     object.sequence_name = form.sequence_name.data
     object.alt_names = form.alt_names.data
     object.chromosome = form.chromosome.data
@@ -206,6 +208,7 @@ def populate_GeneDescription(db, object, form):
     form.maintainer.data = object.maintainer
     form.lab_address.data = object.lab_address
     form.imgt_name.data = object.imgt_name
+    form.iuis_persistent_id.data = object.iuis_persistent_id
     form.sequence_name.data = object.sequence_name
     form.alt_names.data = object.alt_names
     form.chromosome.data = object.chromosome
@@ -287,6 +290,7 @@ def copy_GeneDescription(c_from, c_to):
     c_to.release_date = c_from.release_date
     c_to.release_description = c_from.release_description
     c_to.imgt_name = c_from.imgt_name
+    c_to.iuis_persistent_id = c_from.iuis_persistent_id
     c_to.sequence_name = c_from.sequence_name
     c_to.alt_names = c_from.alt_names
     c_to.chromosome = c_from.chromosome
@@ -366,7 +370,8 @@ def copy_GeneDescription(c_from, c_to):
 class GeneDescription_table(StyledTable):
     id = Col("id", show=False)
     release_version = StyledCol("Version", tooltip="Version number of this record, updated whenever a revised version is published or released")
-    imgt_name = StyledCol("IUIS Name", tooltip="The name of this sequence as assigned by IUIS")
+    imgt_name = StyledCol("IMGT-style Name", tooltip="Interim name for human IMGT-style reference sets, where IUIS has allocated a new-format name")
+    iuis_persistent_id = StyledCol("IUIS PID", tooltip="Persistent identifier assigned by IUIS for this sequence")
     alt_names = StyledCol("Alternative names", tooltip="Alternative names for this sequence")
     locus = StyledCol("Locus", tooltip="Gene locus")
     sequence_type = StyledCol("Sequence Type", tooltip="Sequence type (V, D, J, C)")
@@ -442,7 +447,8 @@ def make_GeneDescription_view(sub, private = False):
     ret.items.append({"item": "Version", "value": sub.release_version, "tooltip": "Version number of this record, updated whenever a revised version is published or released", "field": "release_version"})
     ret.items.append({"item": "Release Date", "value": sub.release_date, "tooltip": "Date of this release", "field": "release_date"})
     ret.items.append({"item": "Release Notes", "value": sub.release_description, "tooltip": "Brief descriptive notes of the reason for this release and the changes embodied", "field": "release_description"})
-    ret.items.append({"item": "IUIS Name", "value": sub.imgt_name, "tooltip": "The name of this sequence as assigned by IUIS", "field": "imgt_name"})
+    ret.items.append({"item": "IMGT-style Name", "value": sub.imgt_name, "tooltip": "Interim name for human IMGT-style reference sets, where IUIS has allocated a new-format name", "field": "imgt_name"})
+    ret.items.append({"item": "IUIS PID", "value": sub.iuis_persistent_id, "tooltip": "Persistent identifier assigned by IUIS for this sequence", "field": "iuis_persistent_id"})
     ret.items.append({"item": "Sequence Name", "value": sub.sequence_name, "tooltip": "The canonical name of this sequence as assigned by IARC", "field": "sequence_name"})
     ret.items.append({"item": "Alternative names", "value": sub.alt_names, "tooltip": "Alternative names for this sequence", "field": "alt_names"})
     ret.items.append({"item": "Chromosome", "value": sub.chromosome, "tooltip": "chromosome on which the gene is located", "field": "chromosome"})
