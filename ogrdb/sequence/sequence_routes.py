@@ -2354,20 +2354,6 @@ def clone_seq(seq):
     db.session.commit()
     return new_seq
 
-@app.route('/sequence_imgt_name', methods=['POST'])
-@login_required
-def sequence_imgt_name():
-    if request.is_json:
-        content = request.get_json()
-        seq = check_seq_draft(content['id'])
-        if seq is not None:
-            seq.imgt_name = content['imgt_name']
-            add_history(current_user, 'IMGT Name updated to %s' % seq.imgt_name, seq, db, body='IMGT Name updated.')
-            send_mail('Sequence %s version %d: IMGT name updated to %s by the IARC %s Committee' % (seq.description_id, seq.release_version, seq.imgt_name, seq.species), [seq.species], 'iarc_sequence_released', reviewer=current_user, user_name=seq.maintainer, sequence=seq, comment='IMGT Name updated to %s' % seq.imgt_name)
-            db.session.commit()
-        return json.dumps({'success':True}), 200, {'ContentType':'application/json'}
-    return ''
-
 
 @app.route('/withdraw_sequence/<id>', methods=['POST'])
 @login_required

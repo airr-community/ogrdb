@@ -618,30 +618,6 @@
             });
         }
 
-        function seq_imgt_name(id) {
-            $('#imgt_name_dlg').on('show.bs.modal', function (event) {
-                $('#imgt_name_save').on('click', function (event) {
-                    var new_name = $('#imgt_name_text').val();
-                    if(new_name.length > 0) {
-                        $.ajax({
-                            type: "POST",
-                            dataType: "json",
-                            url: "/sequence_imgt_name",
-                            contentType: 'application/json',
-                            data: JSON.stringify({
-                                'id': id,
-                                'imgt_name': new_name
-                                }),
-                            success: function (data) {
-                                window.location.reload(true);
-                            }
-                        });
-                    }
-                });
-            });
-
-            $('#imgt_name_dlg').modal()
-        }
     {% endif %}
     </script>
 {% endblock %}

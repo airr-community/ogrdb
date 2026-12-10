@@ -29,7 +29,6 @@ class SequenceListActionCol(StyledCol):
 
         if item.draftable:
             fmt_string.append('<button onclick="seq_new_draft(this.id)" class="btn btn-xs text-ogrdb-warning icon_back" style="padding: 2px" id="%s"><i class="bi bi-files" data-bs-toggle="tooltip" title="Create Draft"></i></button>' % (item.id))
-            fmt_string.append('<button onclick="seq_imgt_name(this.id)" class="btn btn-xs text-ogrdb-warning icon_back" style="padding: 2px" id="%s"><i class="bi bi-tag-fill" data-bs-toggle="tooltip" title="IUIS Name"></i></button>' % (item.id))
 
         if item.draftable and not item.editable:
             fmt_string.append('<button onclick="seq_withdraw(this.id)" class="btn btn-xs text-ogrdb-danger icon_back" style="padding: 2px" id="%s"><i class="bi bi-trash-fill" data-bs-toggle="tooltip" title="Delete"></i></button>' % (item.id))
