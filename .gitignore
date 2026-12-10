@@ -9,7 +9,6 @@ backup.sql
 app.log
 /test-results/
 migrations/*
-Selenium/*.log
 docs/_build/
 docs/_downloads/
 ogre.wsgi

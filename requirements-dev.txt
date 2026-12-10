@@ -3,4 +3,3 @@ black
 isort
 pip-tools
 datamodel-code-generator
-selenium
