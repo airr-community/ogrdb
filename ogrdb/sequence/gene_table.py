@@ -235,9 +235,13 @@ def create_gene_table(species, subgroup, locus):
     # Create table data
     table_data = []
     for seq in all_sequences:
-        gene_name = seq.sequence_name.split('*')[0] if seq.sequence_name else ''
+        allele_name = seq.allele_designation or ''
+        if allele_name:
+            gene_name = seq.sequence_name.replace(allele_name, '')[:-1]
+        else:
+            gene_name = seq.sequence_name
+
         # Generate allele name: <sequence_name> with (U) suffix for unpublished
-        allele_name = seq.sequence_name or ''
         if seq.status == 'draft':
             allele_name += ' (U)'
         
@@ -401,8 +405,12 @@ def generate_csv_download(sequences, filename):
     
     # Write data
     for seq in sequences:
-        gene_name = seq.sequence_name.split('*')[0] if seq.sequence_name else ''
-        allele_name = seq.sequence_name or ''
+        allele_name = seq.allele_designation or ''
+        if allele_name:
+            gene_name = seq.sequence_name.replace(allele_name, '')[:-1]
+        else:
+            gene_name = seq.sequence_name
+
         if seq.status == 'draft':
             allele_name += ' (U)'
         

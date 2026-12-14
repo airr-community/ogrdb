@@ -644,6 +644,38 @@ def fix_imgt_names():
     return f'Moved {n_changes} IMGT-style names into alt_names; imgt_name cleared.'
 
 
+# Ensure that everything with a * based allele also has an allele designation
+@app.route('/fix_allele_designation', methods=['GET'])
+@login_required
+def fix_allele_designation():
+    if not current_user.has_role('Admin'):
+        return redirect('/')
+
+    ret = []
+
+    descs = db.session.query(GeneDescription).filter(
+        GeneDescription.imgt_name.isnot(None),
+        ~GeneDescription.status.in_(['superceded']),
+    ).all()
+
+    for desc in descs:
+        if '*' in desc.sequence_name:
+            if not desc.allele_designation:
+                ret.append(f'{desc.sequence_name}: no allele designation - fixed.')
+                desc.allele_designation = desc.sequence_name.split('*')[1]
+            else:
+                star_allele = desc.sequence_name.split('*')[1]
+                if star_allele != desc.allele_designation:
+                    ret.append(f'{desc.sequence_name}: non-matching designation {desc.allele_designation} - fixed')
+                    desc.allele_designation = star_allele
+        elif desc.allele_designation:
+            print(f'{desc.sequence_name}: designation {desc.allele_designation} present without *.')
+            ret.append(f'{desc.sequence_name}: designation {desc.allele_designation} present without *.')
+
+    db.session.commit()
+    return '<br>'.join(ret)
+
+
 # Validate published Peromyscus leucopus VDJ-gene records for sequence and coordinate consistency
 @app.route('/check_peromyscus_gene_descriptions', methods=['GET'])
 @login_required

@@ -84,7 +84,7 @@ def descs_to_fasta(descs, format, fake_allele=False, extend=False):
         name = desc.sequence_name
 
         if fake_allele:
-            if '*' not in name:
+            if not desc.allele_designation:
                 name += '*00'
             if name[4] == '-':
                 name = name.replace('-', '0-')
@@ -113,7 +113,7 @@ def descs_to_fasta(descs, format, fake_allele=False, extend=False):
         name = desc.sequence_name
 
         if fake_allele:
-            if '*' not in name:
+            if not desc.allele_designation:
                 name += '*00'
             if name[4] == '-':
                 name = name.replace('-', '0-')

@@ -99,7 +99,7 @@ class AIRRAlleleDescription:
         self.label = gd.sequence_name
 
         if fake_allele:
-            if '*' not in self.label:
+            if not gd.allele_designation:
                 self.label += '*00'
             if self.label[4] == '-':
                 self.label = self.label.replace('-', '0-')

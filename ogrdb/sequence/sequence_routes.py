@@ -408,7 +408,7 @@ def get_available_gene_names(species, locus):
     ]
     
     # Get gene names from published sequences
-    published_query = db.session.query(GeneDescription.sequence_name).filter(
+    published_query = db.session.query(GeneDescription.sequence_name, GeneDescription.allele_designation).filter(
         *base_filters,
         GeneDescription.status == 'published'
     ).distinct()
@@ -416,16 +416,19 @@ def get_available_gene_names(species, locus):
     published_genes = published_query.all()
     for gene_tuple in published_genes:
         gene_name = gene_tuple[0]
-        if gene_name and '*' in gene_name:
+        allele_designation = gene_tuple[1]
+        
+        if gene_name and allele_designation in gene_name:
             # Extract gene name without allele designation
-            base_gene = gene_name.split('*')[0]
+            base_gene = gene_name.replace(allele_designation, '')
+            base_gene = base_gene[:-1]  # remove allele designation separator (usually '*')
             gene_names_set.add(base_gene)
         elif gene_name:
             gene_names_set.add(gene_name)
     
     # If user has access to this species committee, include unpublished gene names
     if current_user.is_authenticated and current_user.has_role(species):
-        unpublished_query = db.session.query(GeneDescription.sequence_name).filter(
+        unpublished_query = db.session.query(GeneDescription.sequence_name, GeneDescription.allele_designation).filter(
             *base_filters,
             GeneDescription.status.in_(['draft'])
         ).distinct()
@@ -433,9 +436,11 @@ def get_available_gene_names(species, locus):
         unpublished_genes = unpublished_query.all()
         for gene_tuple in unpublished_genes:
             gene_name = gene_tuple[0]
-            if gene_name and '*' in gene_name:
+            allele_designation = gene_tuple[1]
+            if gene_name and allele_designation in gene_name:
                 # Extract gene name without allele designation
-                base_gene = gene_name.split('*')[0]
+                base_gene = gene_name.replace(allele_designation, '')
+                base_gene = base_gene[:-1]  # remove allele designation separator (usually '*')
                 gene_names_set.add(base_gene)
             elif gene_name:
                 gene_names_set.add(gene_name)
@@ -898,30 +903,43 @@ def new_sequence(species):
 def parse_name_to_gene_description(gene_description):
     try:
         sn = gene_description.sequence_name
+
         if sn[:2] == 'IG' or sn[:2] == 'TR':
             gene_description.locus = sn[:3]
-            # handle names of the form TRB1J1
-            if sn[3] in ['V', 'D', 'J', 'C']:
-                gene_description.sequence_type = sn[3]
-            elif sn[4] in ['V', 'D', 'J', 'C']:
-                gene_description.sequence_type = sn[4]
+            if '*' in sn or ('*' not in sn and ':' not in sn):
+                # IMGT style name            
+                # handle names of the form TRB1J1
+                if sn[3] in ['V', 'D', 'J', 'C']:
+                    gene_description.sequence_type = sn[3]
+                elif sn[4] in ['V', 'D', 'J', 'C']:
+                    gene_description.sequence_type = sn[4]
 
-            if '-' in sn:
-                if '*' in sn:
+                if '-' in sn:
+                    if '*' in sn:
+                        snq = sn.split('*')
+                        gene_description.allele_designation = snq[1]
+                        sn = snq[0]
+                    else:
+                        gene_description.allele_designation = ''
+                    snq = sn.split('-')
+                    gene_description.subgroup_designation = '-'.join(snq[1:])
+                    gene_description.gene_subgroup = snq[0][4:]
+                elif '*' in sn:
                     snq = sn.split('*')
+                    gene_description.gene_subgroup = snq[0][4:]
                     gene_description.allele_designation = snq[1]
-                    sn = snq[0]
                 else:
-                    gene_description.allele_designation = ''
-                snq = sn.split('-')
-                gene_description.subgroup_designation = '-'.join(snq[1:])
-                gene_description.gene_subgroup = snq[0][4:]
-            elif '*' in sn:
-                snq = sn.split('*')
-                gene_description.gene_subgroup = snq[0][4:]
-                gene_description.allele_designation = snq[1]
-            else:
-                gene_description.gene_subgroup = sn[4:]
+                    gene_description.gene_subgroup = sn[4:]
+            elif ':' in sn:
+                # IUIS format: IGHV:FAM:ASC:ALLELE
+                if sn[3] in ['V', 'D', 'J', 'C']:
+                    gene_description.sequence_type = sn[3]
+                snq = sn.split(':')
+                gene_description.subgroup_designation = snq[1]
+                gene_description.gene_subgroup = snq[2]
+                if len(snq) > 3:
+                    gene_description.allele_designation = snq[3]
+            
     except:
         pass 
 
@@ -1767,7 +1785,7 @@ def sequence_by_taxon_and_gene(taxon_id, sequence_name):
         flash('Species not found for the given taxon ID.', 'error')
         return redirect('/')
 
-    if '*' in sequence_name:
+    if '*' in sequence_name or ':' in sequence_name:
         seq = db.session.query(GeneDescription).filter(
             and_(
                 GeneDescription.species == species_name.binomial,
@@ -1779,9 +1797,24 @@ def sequence_by_taxon_and_gene(taxon_id, sequence_name):
         if seq:
             return redirect(url_for('sequence', id=seq.id))
 
-    gene_name = sequence_name.split('*')[0]
-    locus = sequence_name[:3]
-    allele = sequence_name.split('*')[1] if '*' in sequence_name else None
+    allele = None
+
+    if '*' in sequence_name:
+        gene_name = sequence_name.split('*')[0]
+        locus = sequence_name[:3]
+        allele = sequence_name.split('*')[1]
+    elif ':' in sequence_name:      # IUIS
+        snq = sequence_name.split(':')
+
+        if len(snq) == 4:
+            allele = snq[3]
+
+        if allele:
+            gene_name = sequence_name.replace(allele, '')[:-1]
+        else:
+            gene_name = sequence_name
+
+        locus = gene_name[:3]
 
     if allele:
         flash(f'Allele {allele} not found in species {species_name.binomial} gene {gene_name}. Showing all known alleles.')
