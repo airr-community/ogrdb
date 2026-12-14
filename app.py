@@ -37,7 +37,6 @@ babel = Babel(app)
 
 from forms.useradmin import *
 from forms.security import *
-from genotype_stats import *
 
 from ogrdb.index.index_routes import *
 
@@ -136,8 +135,3 @@ from ogrdb.maint.maint_routes import *
 def design_system_demo():
     from flask import render_template
     return render_template('design_system_demo.html')
-
-
-from ogrdb.genotype_stats.genotype_stats_routes import *
-
-

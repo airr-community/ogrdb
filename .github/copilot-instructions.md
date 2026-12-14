@@ -4,7 +4,7 @@
 
 OGRDB is a Flask-based web application for managing immunoglobulin/antibody germline reference databases. The app uses a modular structure with domain-specific packages under `ogrdb/`:
 
-- **Core modules**: `sequence/`, `submission/`, `germline_set/`, `genotype_stats/`, `vdjbase/`  
+- **Core modules**: `sequence/`, `submission/`, `germline_set/`, `vdjbase/`  
 - **Global app setup**: `head.py` (Flask app factory), `app.py` (main entry point)
 - **Database layer**: `db/` contains SQLAlchemy models and custom table classes
 - **Frontend**: Jinja2 templates with Bootstrap 5 + custom OGRDB design system
