@@ -613,6 +613,37 @@ def check_mouse_v_gene_descriptions():
     return Response('\n'.join(html_lines), mimetype='text/html')
 
 
+# Move IMGT-style names into alt_names for gene descriptions that are not superceded, then clear imgt_name
+@app.route('/fix_imgt_names', methods=['GET'])
+@login_required
+def fix_imgt_names():
+    if not current_user.has_role('Admin'):
+        return redirect('/')
+
+    descs = db.session.query(GeneDescription).filter(
+        GeneDescription.imgt_name.isnot(None),
+        ~GeneDescription.status.in_(['superceded']),
+    ).all()
+
+    n_changes = 0
+    for desc in descs:
+        imgt_name = (desc.imgt_name or '').strip()
+        if not imgt_name:
+            continue
+
+        alt_names = [an.strip() for an in ((desc.alt_names or '')).split(',') if an.strip()]
+        if imgt_name not in alt_names and imgt_name != desc.sequence_name:
+            alt_names.append(imgt_name)
+            desc.alt_names = ','.join(alt_names)
+
+        print(f'{desc.sequence_name}: {imgt_name} -> alt_names')
+        desc.imgt_name = ''
+        n_changes += 1
+
+    db.session.commit()
+    return f'Moved {n_changes} IMGT-style names into alt_names; imgt_name cleared.'
+
+
 # Validate published Peromyscus leucopus VDJ-gene records for sequence and coordinate consistency
 @app.route('/check_peromyscus_gene_descriptions', methods=['GET'])
 @login_required

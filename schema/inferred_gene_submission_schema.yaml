@@ -855,7 +855,7 @@ GeneDescription:
             tableview: true
         sequence_name:
             type: string_50
-            description: The canonical name of this sequence as assigned by IARC
+            description: The canonical name of this sequence as assigned by the authoritative source for this reference set
             label: Sequence Name
             nonblank: true
             inview: true
