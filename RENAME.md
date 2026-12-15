@@ -5,6 +5,7 @@
 ...done
 
 - Review all places '*' is used to identify alleles
+...done
 
 - Check everything will work if the allele name is in new IUIS format - including germline set generation and download and the api
 
