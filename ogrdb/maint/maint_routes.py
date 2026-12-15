@@ -660,20 +660,21 @@ def fix_allele_designation():
 
     for desc in descs:
         if '*' in desc.sequence_name:
+            star_allele = desc.sequence_name.split('*')[1]
             if not desc.allele_designation:
-                ret.append(f'{desc.sequence_name}: no allele designation - fixed.')
-                desc.allele_designation = desc.sequence_name.split('*')[1]
-            else:
-                star_allele = desc.sequence_name.split('*')[1]
-                if star_allele != desc.allele_designation:
-                    ret.append(f'{desc.sequence_name}: non-matching designation {desc.allele_designation} - fixed')
-                    desc.allele_designation = star_allele
+                ret.append(f'{escape(desc.sequence_name)}: no allele designation - fixed.')
+                desc.allele_designation = star_allele
+            elif star_allele != desc.allele_designation:
+                ret.append(f'{escape(desc.sequence_name)}: non-matching designation {escape(str(desc.allele_designation))} - fixed')
+                desc.allele_designation = star_allele
         elif desc.allele_designation:
             print(f'{desc.sequence_name}: designation {desc.allele_designation} present without *.')
-            ret.append(f'{desc.sequence_name}: designation {desc.allele_designation} present without *.')
+            ret.append(f'{escape(desc.sequence_name)}: designation {escape(str(desc.allele_designation))} present without *.')
 
     db.session.commit()
-    return '<br>'.join(ret)
+    if not ret:
+        return 'No allele designation issues found.'
+    return Response('\n'.join(['<p>' + line + '</p>' for line in ret]), mimetype='text/html')
 
 
 # Validate published Peromyscus leucopus VDJ-gene records for sequence and coordinate consistency

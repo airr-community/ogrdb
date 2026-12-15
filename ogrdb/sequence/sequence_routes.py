@@ -27,6 +27,8 @@ from receptor_utils.number_v import gap_align
 
 from head import db, app, attach_path
 
+from ogrdb.sequence.name_utils import parse_sequence_name, strip_allele_from_name
+
 
 from db.attached_file_db import AttachedFile
 from db.dupe_gene_note_db import DupeGeneNote
@@ -416,12 +418,11 @@ def get_available_gene_names(species, locus):
     published_genes = published_query.all()
     for gene_tuple in published_genes:
         gene_name = gene_tuple[0]
-        allele_designation = gene_tuple[1]
+        allele_designation = gene_tuple[1] or ''
         
         if gene_name and allele_designation in gene_name:
             # Extract gene name without allele designation
-            base_gene = gene_name.replace(allele_designation, '')
-            base_gene = base_gene[:-1]  # remove allele designation separator (usually '*')
+            base_gene = strip_allele_from_name(gene_name, allele_designation)
             gene_names_set.add(base_gene)
         elif gene_name:
             gene_names_set.add(gene_name)
@@ -436,11 +437,10 @@ def get_available_gene_names(species, locus):
         unpublished_genes = unpublished_query.all()
         for gene_tuple in unpublished_genes:
             gene_name = gene_tuple[0]
-            allele_designation = gene_tuple[1]
+            allele_designation = gene_tuple[1] or ''
             if gene_name and allele_designation in gene_name:
                 # Extract gene name without allele designation
-                base_gene = gene_name.replace(allele_designation, '')
-                base_gene = base_gene[:-1]  # remove allele designation separator (usually '*')
+                base_gene = strip_allele_from_name(gene_name, allele_designation)
                 gene_names_set.add(base_gene)
             elif gene_name:
                 gene_names_set.add(gene_name)
@@ -902,46 +902,12 @@ def new_sequence(species):
 # Parse the name, if it's tractable
 def parse_name_to_gene_description(gene_description):
     try:
-        sn = gene_description.sequence_name
-
-        if sn[:2] == 'IG' or sn[:2] == 'TR':
-            gene_description.locus = sn[:3]
-            if '*' in sn or ('*' not in sn and ':' not in sn):
-                # IMGT style name            
-                # handle names of the form TRB1J1
-                if sn[3] in ['V', 'D', 'J', 'C']:
-                    gene_description.sequence_type = sn[3]
-                elif sn[4] in ['V', 'D', 'J', 'C']:
-                    gene_description.sequence_type = sn[4]
-
-                if '-' in sn:
-                    if '*' in sn:
-                        snq = sn.split('*')
-                        gene_description.allele_designation = snq[1]
-                        sn = snq[0]
-                    else:
-                        gene_description.allele_designation = ''
-                    snq = sn.split('-')
-                    gene_description.subgroup_designation = '-'.join(snq[1:])
-                    gene_description.gene_subgroup = snq[0][4:]
-                elif '*' in sn:
-                    snq = sn.split('*')
-                    gene_description.gene_subgroup = snq[0][4:]
-                    gene_description.allele_designation = snq[1]
-                else:
-                    gene_description.gene_subgroup = sn[4:]
-            elif ':' in sn:
-                # IUIS format: IGHV:FAM:ASC:ALLELE
-                if sn[3] in ['V', 'D', 'J', 'C']:
-                    gene_description.sequence_type = sn[3]
-                snq = sn.split(':')
-                gene_description.subgroup_designation = snq[1]
-                gene_description.gene_subgroup = snq[2]
-                if len(snq) > 3:
-                    gene_description.allele_designation = snq[3]
-            
-    except:
-        pass 
+        parsed = parse_sequence_name(gene_description.sequence_name)
+        if parsed is not None:
+            for field, value in parsed.items():
+                setattr(gene_description, field, value)
+    except Exception:
+        pass
 
 
 def get_opt_int(row, key, default=None):  # get an optional integer value from a row

@@ -2,7 +2,7 @@
 
 Sequence names are in two parts: a gene name and an allele name.
 The gene name is subdivided into a family (also known as a subgroup) and a gene within that family. 
-The gene name is preceded by the locus (IGH, IGH, ..), and the gene type (V, D, J, C)
+The gene name is preceded by the locus (IGH, IGK, ..), and the gene type (V, D, J, C)
 
 OGRDB supports two styles of nomencature: the IMGT style and the IUIS style.
 
@@ -15,7 +15,7 @@ IMGT-style names have the form IGHV1-69*01. Here:
 
 There can be more than one dash, for example in IGHV3-30-3*01. Here, the family is 3 and the gene is 30-3.  
 
-IUIS names have the form IGHV:1:69:01, or IGHV:3:30-3:01. Here semicolons separate the elements. The gene name is not necessarily numerical in the IUIS scheme.
+IUIS names have the form IGHV:1:69:01, or IGHV:3:30-3:01. Here colons separate the elements. The gene name is not necessarily numerical in the IUIS scheme.
 
 In the GeneDescription object: 
  - sequence_name is the name of the sequence as used within OGRDB. This will either follow IUIS or IMGT nomenclature. All sequences within a particular species and locus should follow one consistent style.

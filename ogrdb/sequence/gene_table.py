@@ -13,6 +13,7 @@ from db.gene_description_db import GeneDescription
 from db.styled_table import StyledTable, Col, LinkCol, StyledCol
 from db.misc_db import Committee
 from forms.gene_table_form import GeneTableForm
+from ogrdb.sequence.name_utils import strip_allele_from_name
 import io
 import csv
 from datetime import datetime
@@ -236,10 +237,7 @@ def create_gene_table(species, subgroup, locus):
     table_data = []
     for seq in all_sequences:
         allele_name = seq.allele_designation or ''
-        if allele_name:
-            gene_name = seq.sequence_name.replace(allele_name, '')[:-1]
-        else:
-            gene_name = seq.sequence_name
+        gene_name = strip_allele_from_name(seq.sequence_name, allele_name)
 
         # Generate allele name: <sequence_name> with (U) suffix for unpublished
         if seq.status == 'draft':
@@ -406,10 +404,7 @@ def generate_csv_download(sequences, filename):
     # Write data
     for seq in sequences:
         allele_name = seq.allele_designation or ''
-        if allele_name:
-            gene_name = seq.sequence_name.replace(allele_name, '')[:-1]
-        else:
-            gene_name = seq.sequence_name
+        gene_name = strip_allele_from_name(seq.sequence_name, allele_name)
 
         if seq.status == 'draft':
             allele_name += ' (U)'
