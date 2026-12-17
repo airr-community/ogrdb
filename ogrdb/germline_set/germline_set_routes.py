@@ -48,6 +48,8 @@ from ogrdb.germline_set.germline_set_view_form import setup_germline_set_view_ta
 from textile_filter import safe_textile
 from ogrdb.germline_set.to_airr import germline_set_to_airr
 
+from ogrdb.sequence.name_utils import set_has_dual_namings, set_has_iuis_namings
+
 from journal import add_history
 from mail import send_mail
 
@@ -157,7 +159,24 @@ def germline_sets_species(species):
     if len(affirmed.items) == 0 and not current_user.has_role(species):
         return redirect('/')
 
-    foo = render_template('germline_set_list.html', form=form, tables=tables, selected_species=species, affirmed=affirmed, show_withdrawn=show_withdrawn, any_published=(len(affirmed.items) > 0))
+    # Split the published sets by naming style when any of them supports IUIS
+    # naming: one card lists the IUIS-named sets, a second lists the rest
+    # together with the dual-eligible sets (which have IMGT-style downloads).
+    # A set that supports IUIS naming but lacks full IMGT-style coverage stays
+    # on the IUIS card only, so no set is ever dropped from the listing.
+    iuis_sets = [gs for gs in results if set_has_iuis_namings(gs.gene_descriptions)]
+    imgt_pool = iuis_sets + [gs for gs in results if not set_has_dual_namings(gs.gene_descriptions)]
+
+    iuis_affirmed = None
+    imgt_affirmed = None
+    extended = 'Homo sapiens' in species
+    if iuis_sets:
+        iuis_affirmed = setup_published_germline_set_list_info(iuis_sets, current_user, extended)
+        iuis_affirmed.table_id = 'iuis_affirmed_table'
+        imgt_affirmed = setup_published_germline_set_list_info(imgt_pool, current_user, extended)
+        imgt_affirmed.table_id = 'imgt_affirmed_table'
+
+    foo = render_template('germline_set_list.html', form=form, tables=tables, selected_species=species, affirmed=affirmed, show_withdrawn=show_withdrawn, any_published=(len(affirmed.items) > 0), iuis_affirmed=iuis_affirmed, imgt_affirmed=imgt_affirmed)
     return foo
 
 
@@ -782,7 +801,7 @@ def germline_set(id):
     else:
         dl_args = str(germline_set.id)
 
-    return render_template('germline_set_view.html', form=form, tables=tables, name=germline_set.germline_set_name, supplementary_files=supplementary_files, notes=notes, dl_args=dl_args, extended=extended, changes=changes)
+    return render_template('germline_set_view.html', form=form, tables=tables, name=germline_set.germline_set_name, supplementary_files=supplementary_files, notes=notes, dl_args=dl_args, extended=extended, changes=changes, dual_naming=set_has_dual_namings(germline_set.gene_descriptions))
 
 
 @app.route('/download_germline_set/<path:varargs>')
@@ -792,19 +811,24 @@ def download_germline_set(varargs=None):
         return redirect('/')
     
     args = varargs.split('/')
+    naming = 'iuis'
+    if args[-1] == 'imgt':
+        args.pop()
+        naming = 'imgt'
+    
     if len(args) == 2 and args[0].isdigit():
-        return download_germline_set_by_id(int(args[0]), args[1])
+        return download_germline_set_by_id(int(args[0]), args[1], naming=naming)
     
     if len(args) == 4:
-        return download_germline_set_by_name(args[0], None, args[1], args[2], args[3])
+        return download_germline_set_by_name(args[0], None, args[1], args[2], args[3], naming=naming)
     elif len(args) == 5:
-        return download_germline_set_by_name(args[0], args[1], args[2], args[3], args[4])
+        return download_germline_set_by_name(args[0], args[1], args[2], args[3], args[4], naming=naming)
 
     flash('Invalid request')
     return redirect('/')
 
 
-def download_germline_set_by_name(species, subspecies, germline_set_name, version, format):
+def download_germline_set_by_name(species, subspecies, germline_set_name, version, format, naming='iuis'):
     subspecies = parse.unquote(parse.unquote(subspecies)) if subspecies else None
     germline_set_name = parse.unquote(parse.unquote(germline_set_name))
 
@@ -839,13 +863,13 @@ def download_germline_set_by_name(species, subspecies, germline_set_name, versio
     result = q.one_or_none()
 
     if result:
-        return download_germline_set_by_id(result[0], format, requested_species)
+        return download_germline_set_by_id(result[0], format, requested_species, naming=naming)
     else:
         flash('Invalid version')
         return redirect('/')
 
 
-def download_germline_set_by_id(set_id, format, use_species_name=None):
+def download_germline_set_by_id(set_id, format, use_species_name=None, naming='iuis'):
     if format not in ['gapped', 'ungapped', 'airr', 'gapped_ex', 'ungapped_ex', 'airr_ex']:
         flash('Invalid format')
         return redirect('/')
@@ -858,10 +882,17 @@ def download_germline_set_by_id(set_id, format, use_species_name=None):
     if len(germline_set.gene_descriptions) < 1:
         flash('No sequences to download')
         return redirect('/')
-    
+
+    if naming == 'imgt' and not set_has_dual_namings(germline_set.gene_descriptions):
+        flash('IMGT-style names are not available for this germline set')
+        return redirect('/')
+
     extend = False
     if '_ex' in format:
         extend = True
+
+    use_imgt_naming = naming == 'imgt'
+    file_suffix = '_imgt' if use_imgt_naming else ''
 
     species_for_file = use_species_name if use_species_name else germline_set.species
     species_for_file = species_for_file.replace(' ', '_')
@@ -870,11 +901,11 @@ def download_germline_set_by_id(set_id, format, use_species_name=None):
         taxonomy = db.session.query(SpeciesLookup.ncbi_taxon_id).filter(SpeciesLookup.binomial == germline_set.species).one_or_none()
         taxonomy = taxonomy[0] if taxonomy else 0
 
-        dl = json.dumps(germline_set_to_airr(germline_set, extend, taxonomy, fake_allele=True), default=str, indent=4)
-        filename = '%s_%s_rev_%d%s.json' % (species_for_file, germline_set.germline_set_name, germline_set.release_version, '_ex' if 'ex' in format else '')
+        dl = json.dumps(germline_set_to_airr(germline_set, extend, taxonomy, fake_allele=True, imgt_naming=use_imgt_naming), default=str, indent=4)
+        filename = '%s_%s_rev_%d%s%s.json' % (species_for_file, germline_set.germline_set_name, germline_set.release_version, '_ex' if 'ex' in format else '', file_suffix)
     else:
-        dl = descs_to_fasta(germline_set.gene_descriptions, format, fake_allele=True, extend=extend)
-        filename = '%s_%s_rev_%d_%s.fasta' % (species_for_file, germline_set.germline_set_name, germline_set.release_version, format)
+        dl = descs_to_fasta(germline_set.gene_descriptions, format, fake_allele=True, extend=extend, imgt_naming=use_imgt_naming)
+        filename = '%s_%s_rev_%d_%s%s.fasta' % (species_for_file, germline_set.germline_set_name, germline_set.release_version, format, file_suffix)
 
     return Response(dl, mimetype="application/octet-stream", headers={"Content-disposition": "attachment; filename=%s" % filename})
 

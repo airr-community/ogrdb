@@ -31,3 +31,7 @@ In the GeneDescription object:
 
  where a particular element, such as the allele, is required, it should always be determined from the correspponding attribute and not by parsing the sequence_name.
 
+At the level of a whole Germline Set:
+ - A set *supports IUIS naming* when every GeneDescription's sequence_name follows IUIS nomenclature.
+ - A set has *dual naming* (or is *dual-naming eligible*) when it supports IUIS naming and every GeneDescription also has an IMGT-style name in imgt_name. Only dual-naming sets offer side-by-side downloads in both naming styles.
+

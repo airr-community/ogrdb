@@ -206,6 +206,100 @@ def published_records(live_server):
             db.session.commit()
 
 
+@pytest.fixture(scope="session")
+def dual_named_salmon_sets(live_server):
+    """Seed the test database with Salmo salar sets for dual-naming tests.
+
+    Derived from production Salmo salar sets:
+      * G00107 (IGH 'asda'): every gene description has an IUIS-style
+        sequence_name and a populated imgt_name, so it qualifies for both
+        IUIS naming and IMGT-style downloads.
+      * G00106 (Salmo salar TRB): IMGT-style names with no IMGT allele in
+        some rows; used as a control that cannot support IUIS naming.
+
+    Both sets are inserted as published so /germline_sets/Salmo%20salar
+    renders the two naming cards. Teardown removes every trace of the seed.
+    """
+    import json
+
+    from db.gene_description_db import GeneDescription
+    from db.germline_set_db import GermlineSet
+    from db.species_lookup_db import SpeciesLookup
+    from head import app, db
+
+    fixture_path = Path(__file__).resolve().parent / "fixtures" / "salmon_germline_sets.json"
+    with fixture_path.open(encoding="utf-8") as handle:
+        seed = json.load(handle)
+
+    species_binomial = seed["species_lookup"]["binomial"]
+    seed_set_ids = ["G00107-SEED", "G00106-SEED"]
+    dual_set_name, control_set_name = (s["germline_set_name"] for s in seed["sets"])
+
+    with app.app_context():
+        from db.germline_set_db import gene_descriptions_germline_sets
+
+        # Delete any earlier seed rows in FK-safe order: association rows first.
+        stale_ids = [gs.id for gs in db.session.query(GermlineSet).filter(
+            GermlineSet.germline_set_id.in_(seed_set_ids)
+        )]
+        if stale_ids:
+            link_select = gene_descriptions_germline_sets.select(
+                gene_descriptions_germline_sets.c.gene_descriptions_id
+            ).where(gene_descriptions_germline_sets.c.germline_sets_id.in_(stale_ids))
+            db.session.execute(gene_descriptions_germline_sets.delete().where(
+                gene_descriptions_germline_sets.c.germline_sets_id.in_(stale_ids)
+            ))
+            db.session.commit()
+
+        db.session.query(SpeciesLookup).filter_by(binomial=species_binomial).delete()
+
+        species = SpeciesLookup(
+            binomial=species_binomial,
+            common=seed["species_lookup"]["common"],
+            ncbi_taxon_id=93712,  # Salmo salar NCBI taxon id
+        )
+        db.session.add(species)
+
+        for set_spec in seed["sets"]:
+            germline_set = GermlineSet(
+                **{k: v for k, v in set_spec.items() if k != "gene_descriptions"}
+            )
+            germline_set.species_subgroup_type = "none"
+            db.session.add(germline_set)
+
+        # Link each gene row to its owning set through the association table.
+        sets_by_name = {gs.germline_set_id: gs for gs in db.session.query(GermlineSet)}
+        seeded_ids = {}
+        for set_spec in seed["sets"]:
+            target = sets_by_name[set_spec["germline_set_id"]]
+            seeded_ids[set_spec["germline_set_id"]] = target.id
+            for gene_data in set_spec["gene_descriptions"]:
+                gene_data["status"] = "published"  # published-eligible for listings
+                target.gene_descriptions.append(GeneDescription(**gene_data))
+        db.session.commit()
+
+    try:
+        yield {
+            "species": species_binomial,
+            "dual_set_name": dual_set_name,
+            "control_set_name": control_set_name,
+            "set_ids": seeded_ids,
+        }
+    finally:
+        with app.app_context():
+            from db.germline_set_db import gene_descriptions_germline_sets
+
+            db.session.execute(gene_descriptions_germline_sets.delete().where(
+                gene_descriptions_germline_sets.c.germline_sets_id.in_(list(seeded_ids.values()))
+            ))
+            for gs in db.session.query(GermlineSet).filter(
+                GermlineSet.id.in_(list(seeded_ids.values()))
+            ):
+                db.session.delete(gs)
+            db.session.query(SpeciesLookup).filter_by(binomial=species_binomial).delete()
+            db.session.commit()
+
+
 @pytest.fixture
 def test_user(live_server):
     """Create a test user for authenticated route testing."""

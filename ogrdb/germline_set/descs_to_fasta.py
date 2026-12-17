@@ -1,21 +1,25 @@
 import re
 from sequence_format import format_fasta_sequence
+from ogrdb.sequence.name_utils import apply_fake_allele
 
 
-def descs_to_fasta(descs, format, fake_allele=False, extend=False):
+def descs_to_fasta(descs, format, fake_allele=False, extend=False, imgt_naming=False):
     """
     Convert gene descriptions to FASTA format.
-    
+
     Args:
         descs: List of gene description objects containing sequence information
         format: Format specification string. If 'ungapped' is in the string, gaps will be removed
-        fake_allele: If True, adds fake allele designations (*00) to sequence names lacking them
+        fake_allele: If True, adds fake allele designations to sequence names lacking them,
+                following the convention of each name's style (*00 for IMGT-style names,
+                :00 for IUIS-style names)
         extend: If True, groups sequences by coding_seq_imgt and selects representatives,
                 extending sequences with 3' extensions when available
+        imgt_naming: If True and the description has an IMGT-style name, use it as the header
     
     Returns:
         String containing FASTA-formatted sequences with 60-character line width
-        
+
     Notes:
         - When extend=True, selects one representative per sequence group based on:
           1. paralog_rep flag (if present)
@@ -24,6 +28,9 @@ def descs_to_fasta(descs, format, fake_allele=False, extend=False):
         - Removes trailing gaps from gapped sequences
         - Skips sequences with empty coding_seq_imgt
     """
+
+    def _header(desc):
+        return desc.imgt_name if imgt_naming and desc.imgt_name else desc.sequence_name
     ret = ''
  
     gds = []
@@ -81,13 +88,10 @@ def descs_to_fasta(descs, format, fake_allele=False, extend=False):
     sc_gds.sort(key=lambda x: x.sequence_name)
 
     for desc in gds:
-        name = desc.sequence_name
+        name = _header(desc)
 
         if fake_allele:
-            if not desc.allele_designation:
-                name += '*00'
-            if name[4] == '-':
-                name = name.replace('-', '0-')
+            name = apply_fake_allele(name, desc.allele_designation)
 
         coding_seq = desc.coding_seq_imgt
         if len(coding_seq) == 0:
@@ -110,13 +114,10 @@ def descs_to_fasta(descs, format, fake_allele=False, extend=False):
             ret += format_fasta_sequence(name, seq, 60)
 
     for desc in sc_gds:
-        name = desc.sequence_name
+        name = _header(desc)
 
         if fake_allele:
-            if not desc.allele_designation:
-                name += '*00'
-            if name[4] == '-':
-                name = name.replace('-', '0-')
+            name = apply_fake_allele(name, desc.allele_designation)
 
         coding_seq = desc.secretory_coding_sequence
         if len(coding_seq) == 0:

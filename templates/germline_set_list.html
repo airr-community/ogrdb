@@ -174,6 +174,37 @@
            </div>
 
             
+            {% if iuis_affirmed is not none %}
+            <div class="data-card mb-4">
+                <div class="card-header">
+                    <h2 class="h4 mb-0 text-success">
+                        <i class="bi bi-check-circle me-2"></i>
+                        Published Sets &mdash; IUIS Naming
+                    </h2>
+                    <small class="text-muted">Click on Set Name for details and version history</small>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        {{ iuis_affirmed }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="data-card mb-4">
+                <div class="card-header">
+                    <h2 class="h4 mb-0 text-success">
+                        <i class="bi bi-check-circle me-2"></i>
+                        Published Sets &mdash; IMGT-style Naming
+                    </h2>
+                    <small class="text-muted">Click on Set Name for details and version history. This list also includes IUIS-named sets with downloads available in both naming styles.</small>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        {{ imgt_affirmed }}
+                    </div>
+                </div>
+            </div>
+            {% else %}
             <div class="data-card mb-4">
                 <div class="card-header">
                     <h2 class="h4 mb-0 text-success">
@@ -187,6 +218,7 @@
                     </div>
                 </div>
             </div>
+            {% endif %}
 
 
         {% else %}

@@ -44,6 +44,10 @@ When your output names a domain concept (in an issue title, a refactor proposal,
 
 If the concept you need isn't in the glossary yet, that's a signal: either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/domain-modeling`).
 
+## Production database schema
+
+When querying a live or production database directly with raw SQL (rather than through the SQLAlchemy models), table names are **singular**: `germline_set`, `gene_description`, `species_lookup`, etc. Do not pluralize them. If unsure of an exact name, read it from foreign-key target strings in `db/*_db.py` (e.g. `ForeignKey('gene_description.id')`).
+
 ## Flag ADR conflicts
 
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:

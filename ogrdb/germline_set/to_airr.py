@@ -7,10 +7,12 @@
 import json
 import re
 
+from ogrdb.sequence.name_utils import apply_fake_allele
+
 # Create AIRR representation of items defined in the schema
 
 
-def germline_set_to_airr(germline_set, extend, taxonomy, fake_allele=False):
+def germline_set_to_airr(germline_set, extend, taxonomy, fake_allele=False, imgt_naming=False):
     gds = []
     if extend:
         sequences = {}
@@ -43,7 +45,7 @@ def germline_set_to_airr(germline_set, extend, taxonomy, fake_allele=False):
 
     ad = []
     for desc in gds:
-        ad.append(vars(AIRRAlleleDescription(desc, extend, fake_allele, taxonomy=taxonomy)))
+        ad.append(vars(AIRRAlleleDescription(desc, extend, fake_allele, taxonomy=taxonomy, imgt_naming=imgt_naming)))
 
     gs = {'GermlineSet': [vars(AIRRGermlineSet(germline_set, ad, taxonomy=taxonomy))]}
 
@@ -74,13 +76,17 @@ def fnone(val):
         return val
 
 class AIRRAlleleDescription:
-    def __init__(self, gd, extend, fake_allele, taxonomy=0):
+    def __init__(self, gd, extend, fake_allele, taxonomy=0, imgt_naming=False):
         self.allele_description_id = 'OGRDB:' + gd.description_id
-        
+
+        # Where the IMGT naming variant is requested, labels are taken from the
+        # corresponding IMGT-style name instead of the IUIS sequence_name.
+        display_name = gd.imgt_name if imgt_naming and gd.imgt_name else gd.sequence_name
+
         if not gd.species_subgroup:
-            self.allele_description_ref = f"OGRDB:{gd.species}:{gd.sequence_name}.{gd.release_version}{'_ext' if extend else ''}"
+            self.allele_description_ref = f"OGRDB:{gd.species}:{display_name}.{gd.release_version}{'_ext' if extend else ''}"
         else:
-            self.allele_description_ref = f"OGRDB:{gd.species}/{gd.species_subgroup}_{gd.locus}:{gd.sequence_name}.{gd.release_version}{'_ext' if extend else ''}"
+            self.allele_description_ref = f"OGRDB:{gd.species}/{gd.species_subgroup}_{gd.locus}:{display_name}.{gd.release_version}{'_ext' if extend else ''}"
         
         self.maintainer = fnone(gd.maintainer)
         self.acknowledgements = []
@@ -96,13 +102,13 @@ class AIRRAlleleDescription:
         self.release_version = gd.release_version
         self.release_date = gd.release_date.strftime('%d-%b-%Y') if gd.release_date else "01-01-1970"
         self.release_description = fnone(gd.release_description)
-        self.label = gd.sequence_name
+        self.label = display_name
 
         if fake_allele:
-            if not gd.allele_designation:
-                self.label += '*00'
-            if self.label[4] == '-':
-                self.label = self.label.replace('-', '0-')
+            # Fake alleles follow the naming convention of the label itself:
+            # '*00' for IMGT-style names, ':00' (with an empty subgroup set to
+            # '0') for IUIS-style names.
+            self.label = apply_fake_allele(self.label, gd.allele_designation)
 
         self.sequence = gd.sequence
         self.coding_sequence = gd.coding_seq_imgt.replace('.', '')
