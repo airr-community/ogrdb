@@ -19,3 +19,4 @@ ogre.wsgi
 static/docs/codon_usage.pickle
 static/docs/ref_gapped_genes.pickle
 static/docs/ref_genes.pickle
+/temp

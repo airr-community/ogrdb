@@ -8,6 +8,7 @@
 ...done
 
 - Check everything will work if the allele name is in new IUIS format - including germline set generation and download and the api
+...done
 
 - add warning and additional option to download_germline_set for human sets in newstyle IUIS format
 

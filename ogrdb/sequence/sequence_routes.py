@@ -1024,7 +1024,7 @@ def upload_sequences(form, species):
         return redirect(url_for('sequences', species=species))
 
     required_headers = [
-            "gene_label", "imgt", "functionality", "type", "inference_type", "sequence", "sequence_gapped", 
+            "gene_label", "imgt", "iuis_persistent_id", "functionality", "type", "inference_type", "sequence", "sequence_gapped", 
             "species_subgroup", "subgroup_type", "alt_names", "affirmation", "chromosome", "paralogs", 
             "varb_rep", "notes", "inferred_extension", "ext_3_prime", "ext_5_prime", "curational_tags", 
             "mapped", "gene_start", "gene_end", "utr_5_prime_start", "utr_5_prime_end", "leader_1_start", 
@@ -1048,6 +1048,8 @@ def upload_sequences(form, species):
                 break
         if not row['gene_label']:
             errors.append('row %d: no gene label' % row_count)
+        if ':' in row['gene_label'] and not row['iuis_persistent_id']:
+            errors.append('row %d: iuis name present but no iuis_id' % row_count)
         if row['functionality'] not in ['F', 'ORF', 'P']:
             errors.append('row %d: functionality must be F, ORF or P' % row_count)
         if row['type'][:3] not in ['IGH', 'IGK', 'IGL', 'TRA', 'TRB', 'TRD', 'TRG']:
@@ -1153,6 +1155,7 @@ def upload_sequences(form, species):
             gene_description.paralogs = get_opt_text(row, 'paralogs')
             gene_description.paralog_rep = get_opt_text(row, 'varb_rep') == 'Y'      
 
+        gene_description.iuis_persistent_id = row['iuis_persistent_id']
         gene_description.imgt_name = row['imgt']
         gene_description.alt_names = row['alt_names']
         gene_description.species = species
