@@ -10,7 +10,10 @@ When querying databases directly with raw SQL, table names are singular (`germli
 
 ## Executing commands
 
-The environment's default shell for tool execution is Windows PowerShell 5.x, not CMD. Chain multi-command sequences with `;` and gate dependent follow-ups on the previous command's success, e.g. `python -m py_compile tests\conftest.py ; if ($?) { pytest ... }`. Save complex logic for single short statements (or a script file — see below).
+The environment's default shell for tool execution is Windows PowerShell 5.x, not CMD.
+
+- Chain multi-command sequences with `;` and gate dependent follow-ups on the previous command's success, e.g. `python -m py_compile tests\conftest.py ; if ($?) { pytest ... }`. Save complex logic for single short statements (or a script file — see below).
+- For existence checks of multiple paths, pipe them through `Test-Path` (`@('a','b') | ForEach-Object { Test-Path $_ }`) or pass arrays to `Get-Item`; `-Filter` accepts only one string wildcard, so do not pass a list.
 
 ## Editing and running files
 
