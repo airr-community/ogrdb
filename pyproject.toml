@@ -1,0 +1,9 @@
+# Copyright William Lees
+#
+# This source code, and any executable file compiled or derived from it, is governed by the European Union Public License v. 1.2,
+# the English version of which is available here: https://perma.cc/DK5U-NDVE
+
+[tool.pytest.ini_options]
+# Put the repo root on sys.path so tests can import the ogrdb and db packages
+# without a packaged install. pytest reads this from pyproject.toml at invocation.
+pythonpath = ["."]
